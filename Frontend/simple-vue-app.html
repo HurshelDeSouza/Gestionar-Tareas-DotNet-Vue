@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Tareas - Vue.js + .NET</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            border-radius: 8px;
+        }
+
+        .filters-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .search-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-select {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-outline { background-color: transparent; color: #6c757d; border: 1px solid #6c757d; }
+
+        .btn:hover { opacity: 0.9; }
+
+        .tasks-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .task-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .task-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+
+        .task-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin: 0;
+            color: #2c3e50;
+            flex: 1;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .task-description {
+            margin-bottom: 1rem;
+            color: #6c757d;
+            line-height: 1.5;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .task-status, .task-priority {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .status-pendiente { background-color: #fff3cd; color: #856404; }
+        .status-en_progreso { background-color: #cce5ff; color: #004085; }
+        .status-completada { background-color: #d4edda; color: #155724; }
+
+        .priority-baja { background-color: #d4edda; color: #155724; }
+        .priority-media { background-color: #fff3cd; color: #856404; }
+        .priority-alta { background-color: #f8d7da; color: #721c24; }
+
+        .task-due-date {
+            font-size: 0.875rem;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .task-form {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding: 1rem;
+        }
+
+        .pagination-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #007bff;
+            background-color: white;
+            color: #007bff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pagination-btn:hover {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .loading, .error {
+            text-align: center;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .no-tasks {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .filter-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .filter-select, .btn {
+                width: 100%;
+            }
+            
+            .search-group {
+                flex-direction: column;
+            }
+            
+            .task-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .task-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>Sistema de Gestión de Tareas</h1>
+                <p>Backend: .NET Core Web API | Frontend: Vue.js 3</p>
+            </div>
+
+            <!-- Filtros -->
+            <div class="filters-section">
+                <div class="search-group">
+                    <input 
+                        v-model="searchQuery" 
+                        type="text" 
+                        placeholder="Buscar tareas..."
+                        class="search-input"
+                        @keyup.enter="applyFilters"
+                    >
+                    <button @click="applyFilters" class="btn btn-primary">Buscar</button>
+                </div>
+
+                <div class="filter-controls">
+                    <select v-model="selectedEstado" class="filter-select">
+                        <option value="">Todos los estados</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="en_progreso">En Progreso</option>
+                        <option value="completada">Completada</option>
+                    </select>
+
+                    <select v-model="selectedPrioridad" class="filter-select">
+                        <option value="">Todas las prioridades</option>
+                        <option value="baja">Baja</option>
+                        <option value="media">Media</option>
+                        <option value="alta">Alta</option>
+                    </select>
+
+                    <select v-model="itemsPerPage" class="filter-select" @change="applyFilters">
+                        <option value="5">5 por página</option>
+                        <option value="10">10 por página</option>
+                        <option value="15">15 por página</option>
+                        <option value="20">20 por página</option>
+                    </select>
+
+                    <button @click="applyFilters" class="btn btn-secondary">Filtrar</button>
+                    <button @click="clearFilters" class="btn btn-outline">Limpiar</button>
+                    <button @click="showCreateModal" class="btn btn-success">Nueva Tarea</button>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div v-if="loading" class="loading">
+                Cargando tareas...
+            </div>
+
+            <!-- Error -->
+            <div v-if="error" class="error">
+                {{ error }}
+                <button @click="clearError" class="btn btn-sm">×</button>
+            </div>
+
+            <!-- Lista de tareas -->
+            <div v-if="!loading" class="tasks-grid">
+                <div v-if="tasks.length === 0" class="no-tasks">
+                    No hay tareas que mostrar
+                </div>
+                
+                <div v-for="task in tasks" :key="task.id" class="task-card">
+                    <div class="task-header">
+                        <h3 class="task-title">{{ task.titulo }}</h3>
+                        <div class="task-actions">
+                            <button @click="editTask(task)" class="btn btn-primary">Editar</button>
+                            <button @click="confirmDelete(task)" class="btn btn-danger">Eliminar</button>
+                        </div>
+                    </div>
+                    
+                    <p class="task-description">{{ task.descripcion }}</p>
+                    
+                    <div class="task-meta">
+                        <span :class="['task-status', `status-${task.estado}`]">
+                            {{ formatStatus(task.estado) }}
+                        </span>
+                        <span :class="['task-priority', `priority-${task.prioridad}`]">
+                            {{ formatPriority(task.prioridad) }}
+                        </span>
+                        <span v-if="task.fechaVencimiento" class="task-due-date">
+                            Vence: {{ formatDate(task.fechaVencimiento) }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paginación -->
+            <div v-if="pagination.totalPages > 1" class="pagination">
+                <button 
+                    v-if="pagination.hasPrev"
+                    @click="goToPage(pagination.currentPage - 1)"
+                    class="pagination-btn"
+                >
+                    « Anterior
+                </button>
+                
+                <span class="pagination-info">
+                    Página {{ pagination.currentPage }} de {{ pagination.totalPages }}
+                </span>
+                
+                <button 
+                    v-if="pagination.hasNext"
+                    @click="goToPage(pagination.currentPage + 1)"
+                    class="pagination-btn"
+                >
+                    Siguiente »
+                </button>
+            </div>
+
+            <!-- Modal de crear/editar tarea -->
+            <div v-if="showModal" class="modal-overlay" @click="closeModal">
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h2>{{ isEditing ? 'Editar Tarea' : 'Nueva Tarea' }}</h2>
+                        <button @click="closeModal" class="close-btn">&times;</button>
+                    </div>
+                    
+                    <form @submit.prevent="handleSubmit" class="task-form">
+                        <div class="form-group">
+                            <label for="titulo">Título:</label>
+                            <input 
+                                id="titulo"
+                                v-model="formData.titulo" 
+                                type="text" 
+                                required 
+                                maxlength="100"
+                            >
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="descripcion">Descripción:</label>
+                            <textarea 
+                                id="descripcion"
+                                v-model="formData.descripcion" 
+                                required 
+                                maxlength="500"
+                                rows="4"
+                            ></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="estado">Estado:</label>
+                            <select id="estado" v-model="formData.estado" required>
+                                <option value="pendiente">Pendiente</option>
+                                <option value="en_progreso">En Progreso</option>
+                                <option value="completada">Completada</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prioridad">Prioridad:</label>
+                            <select id="prioridad" v-model="formData.prioridad" required>
+                                <option value="baja">Baja</option>
+                                <option value="media">Media</option>
+                                <option value="alta">Alta</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fechaVencimiento">Fecha de Vencimiento:</label>
+                            <input 
+                                id="fechaVencimiento"
+                                v-model="formData.fechaVencimiento" 
+                                type="datetime-local"
+                                :min="minDateTime"
+                            >
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="button" @click="closeModal" class="btn btn-secondary">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
+                                {{ isSubmitting ? 'Guardando...' : 'Guardar' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Modal de confirmación -->
+            <div v-if="showConfirmModal" class="modal-overlay" @click="closeConfirmModal">
+                <div class="modal-content" @click.stop style="max-width: 400px; text-align: center;">
+                    <div class="modal-header">
+                        <h2>Confirmar Eliminación</h2>
+                    </div>
+                    
+                    <div style="padding: 1.5rem;">
+                        <p>¿Está seguro de que desea eliminar la tarea "{{ taskToDelete?.titulo }}"?</p>
+                        
+                        <div class="form-actions" style="margin-top: 1.5rem;">
+                            <button @click="closeConfirmModal" class="btn btn-secondary">
+                                Cancelar
+                            </button>
+                            <button @click="deleteTask" class="btn btn-danger">
+                                Eliminar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // Estado reactivo
+                const tasks = ref([])
+                const pagination = ref({
+                    totalItems: 0,
+                    totalPages: 0,
+                    currentPage: 1,
+                    perPage: 5,
+                    hasNext: false,
+                    hasPrev: false
+                })
+                
+                const searchQuery = ref('')
+                const selectedEstado = ref('')
+                const selectedPrioridad = ref('')
+                const itemsPerPage = ref(5)
+                const loading = ref(false)
+                const error = ref(null)
+                
+                const showModal = ref(false)
+                const showConfirmModal = ref(false)
+                const selectedTask = ref(null)
+                const taskToDelete = ref(null)
+                const isSubmitting = ref(false)
+                
+                const formData = ref({
+                    titulo: '',
+                    descripcion: '',
+                    estado: 'pendiente',
+                    prioridad: 'baja',
+                    fechaVencimiento: ''
+                })
+
+                // Computed
+                const isEditing = computed(() => !!selectedTask.value)
+                const minDateTime = computed(() => {
+                    const now = new Date()
+                    return now.toISOString().slice(0, 16)
+                })
+
+                // API Service
+                const API_BASE_URL = 'http://localhost:5216/api'
+                
+                const api = axios.create({
+                    baseURL: API_BASE_URL,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+
+                // Métodos
+                const loadTasks = async (params = {}) => {
+                    loading.value = true
+                    error.value = null
+                    
+                    try {
+                        const queryParams = {
+                            search: searchQuery.value,
+                            estado: selectedEstado.value,
+                            prioridad: selectedPrioridad.value,
+                            perPage: parseInt(itemsPerPage.value),
+                            page: 1,
+                            ...params
+                        }
+                        
+                        const response = await api.get('/tasks', { params: queryParams })
+                        
+                        tasks.value = response.data.items || []
+                        pagination.value = response.data.pagination || {}
+                        
+                    } catch (err) {
+                        error.value = err.response?.data?.message || 'Error al cargar las tareas'
+                        console.error('Error loading tasks:', err)
+                    } finally {
+                        loading.value = false
+                    }
+                }
+
+                const applyFilters = async () => {
+                    await loadTasks({ page: 1 })
+                }
+
+                const clearFilters = async () => {
+                    searchQuery.value = ''
+                    selectedEstado.value = ''
+                    selectedPrioridad.value = ''
+                    itemsPerPage.value = 5
+                    await loadTasks()
+                }
+
+                const goToPage = async (page) => {
+                    await loadTasks({ page })
+                }
+
+                const showCreateModal = () => {
+                    selectedTask.value = null
+                    formData.value = {
+                        titulo: '',
+                        descripcion: '',
+                        estado: 'pendiente',
+                        prioridad: 'baja',
+                        fechaVencimiento: ''
+                    }
+                    showModal.value = true
+                }
+
+                const editTask = (task) => {
+                    selectedTask.value = task
+                    formData.value = {
+                        titulo: task.titulo || '',
+                        descripcion: task.descripcion || '',
+                        estado: task.estado || 'pendiente',
+                        prioridad: task.prioridad || 'baja',
+                        fechaVencimiento: task.fechaVencimiento 
+                            ? new Date(task.fechaVencimiento).toISOString().slice(0, 16)
+                            : ''
+                    }
+                    showModal.value = true
+                }
+
+                const closeModal = () => {
+                    showModal.value = false
+                    selectedTask.value = null
+                }
+
+                const handleSubmit = async () => {
+                    if (!formData.value.titulo.trim() || !formData.value.descripcion.trim()) {
+                        alert('Título y descripción son obligatorios')
+                        return
+                    }
+
+                    isSubmitting.value = true
+                    
+                    try {
+                        const taskData = {
+                            titulo: formData.value.titulo.trim(),
+                            descripcion: formData.value.descripcion.trim(),
+                            estado: formData.value.estado,
+                            prioridad: formData.value.prioridad,
+                            fechaVencimiento: formData.value.fechaVencimiento || null
+                        }
+                        
+                        if (selectedTask.value) {
+                            await api.put(`/tasks/${selectedTask.value.id}`, taskData)
+                        } else {
+                            await api.post('/tasks', taskData)
+                        }
+                        
+                        closeModal()
+                        await loadTasks()
+                    } catch (err) {
+                        error.value = err.response?.data?.message || 'Error al guardar la tarea'
+                    } finally {
+                        isSubmitting.value = false
+                    }
+                }
+
+                const confirmDelete = (task) => {
+                    taskToDelete.value = task
+                    showConfirmModal.value = true
+                }
+
+                const deleteTask = async () => {
+                    if (taskToDelete.value) {
+                        try {
+                            await api.delete(`/tasks/${taskToDelete.value.id}`)
+                            closeConfirmModal()
+                            await loadTasks()
+                        } catch (err) {
+                            error.value = err.response?.data?.message || 'Error al eliminar la tarea'
+                        }
+                    }
+                }
+
+                const closeConfirmModal = () => {
+                    showConfirmModal.value = false
+                    taskToDelete.value = null
+                }
+
+                const clearError = () => {
+                    error.value = null
+                }
+
+                // Funciones de formateo
+                const formatStatus = (status) => {
+                    const statusMap = {
+                        'pendiente': 'Pendiente',
+                        'en_progreso': 'En Progreso',
+                        'completada': 'Completada'
+                    }
+                    return statusMap[status] || status
+                }
+                
+                const formatPriority = (priority) => {
+                    const priorityMap = {
+                        'baja': 'Baja',
+                        'media': 'Media',
+                        'alta': 'Alta'
+                    }
+                    return priorityMap[priority] || priority
+                }
+                
+                const formatDate = (dateString) => {
+                    if (!dateString) return ''
+                    
+                    const date = new Date(dateString)
+                    return date.toLocaleString('es-ES', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })
+                }
+
+                // Lifecycle
+                onMounted(async () => {
+                    await loadTasks()
+                })
+
+                return {
+                    tasks,
+                    pagination,
+                    searchQuery,
+                    selectedEstado,
+                    selectedPrioridad,
+                    itemsPerPage,
+                    loading,
+                    error,
+                    showModal,
+                    showConfirmModal,
+                    selectedTask,
+                    taskToDelete,
+                    isSubmitting,
+                    formData,
+                    isEditing,
+                    minDateTime,
+                    loadTasks,
+                    applyFilters,
+                    clearFilters,
+                    goToPage,
+                    showCreateModal,
+                    editTask,
+                    closeModal,
+                    handleSubmit,
+                    confirmDelete,
+                    deleteTask,
+                    closeConfirmModal,
+                    clearError,
+                    formatStatus,
+                    formatPriority,
+                    formatDate
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
